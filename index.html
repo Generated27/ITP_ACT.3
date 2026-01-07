@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Student Management System</title>
+
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <style>
+    body {
+      background-color: #f4f6f9;
+    }
+    .card {
+      border-radius: 15px;
+    }
+    .minor {
+      background-color: #ffe5e5 !important;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container mt-5">
+
+  <!-- FORM -->
+  <div class="card shadow mb-4">
+    <div class="card-body">
+      <h3 class="text-center mb-4">Student Information Form</h3>
+
+      <form id="studentForm">
+        <input type="hidden" id="idNumber">
+
+        <div class="row mb-3">
+          <div class="col-md-4">
+            <label class="form-label">Last Name</label>
+            <input type="text" class="form-control" id="lastName" required>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">First Name</label>
+            <input type="text" class="form-control" id="firstName" required>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Middle Name</label>
+            <input type="text" class="form-control" id="middleName">
+          </div>
+        </div>
+
+        <div class="row mb-3">
+          <div class="col-md-4">
+            <label class="form-label">Birthdate</label>
+            <input type="date" class="form-control" id="birthdate" required>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Course</label>
+            <select class="form-select" id="course" required>
+              <option value="">Select Course</option>
+              <option>BSIT</option>
+              <option>BSCM</option>
+              <option>BSAB</option>
+              <option>BSHM</option>
+              <option>BSTM</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Year Level</label>
+            <input type="number" class="form-control" id="yearLevel" min="1" max="5" required>
+          </div>
+        </div>
+
+        <div class="text-center">
+          <button type="submit" class="btn btn-primary px-5" id="submitBtn">Add Student</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TABLE + SEARCH -->
+  <div class="card shadow">
+    <div class="card-body">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4>Student List</h4>
+        <input type="text" id="searchInput" class="form-control w-25" placeholder="Search name...">
+      </div>
+
+      <table class="table table-bordered table-hover">
+        <thead class="table-dark">
+          <tr>
+            <th>#</th>
+            <th>Name (L, F, M)</th>
+            <th>Age</th>
+            <th>Course</th>
+            <th>Year</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="studentTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  let students = [];
+  let editIndex = null;
+
+  const studentForm = document.getElementById("studentForm");
+  const studentTable = document.getElementById("studentTable");
+  const submitBtn = document.getElementById("submitBtn");
+  const searchInput = document.getElementById("searchInput");
+
+  studentForm.addEventListener("submit", function(e) {
+    e.preventDefault();
+
+    const lastName = lastNameEl.value.trim();
+    const firstName = firstNameEl.value.trim();
+    const middleName = middleNameEl.value.trim();
+    const birthdate = birthdateEl.value;
+    const course = courseEl.value;
+    const yearLevel = yearLevelEl.value;
+
+    if (!lastName || !firstName || !birthdate || !course || !yearLevel) {
+      alert("Please fill in all required fields.");
+      return;
+    }
+
+    const fullNameKey = `${lastName.toLowerCase()}-${firstName.toLowerCase()}-${middleName.toLowerCase()}`;
+    const duplicate = students.some((s, i) => s.key === fullNameKey && i !== editIndex);
+
+    if (duplicate) {
+      alert("Duplicate student name is not allowed.");
+      return;
+    }
+
+    const student = {
+      key: fullNameKey,
+      lastName,
+      firstName,
+      middleName,
+      birthdate,
+      age: calculateAge(birthdate),
+      course,
+      yearLevel
+    };
+
+    if (editIndex === null) {
+      students.push(student);
+    } else {
+      students[editIndex] = student;
+      editIndex = null;
+      submitBtn.textContent = "Add Student";
+    }
+
+    studentForm.reset();
+    renderTable();
+  });
+
+  function calculateAge(birthdate) {
+    const birth = new Date(birthdate);
+    const today = new Date();
+    let age = today.getFullYear() - birth.getFullYear();
+    const m = today.getMonth() - birth.getMonth();
+    if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) {
+      age--;
+    }
+    return age;
+  }
+
+  function renderTable() {
+    studentTable.innerHTML = "";
+
+    students.sort((a, b) => a.lastName.localeCompare(b.lastName));
+
+    const search = searchInput.value.toLowerCase();
+
+    students.forEach((s, index) => {
+      const fullName = `${s.lastName} ${s.firstName} ${s.middleName}`.toLowerCase();
+      if (!fullName.includes(search)) return;
+
+      const row = document.createElement("tr");
+      if (s.age < 18) row.classList.add("minor");
+
+      row.innerHTML = `
+        <td>${index + 1}</td>
+        <td>${s.lastName}, ${s.firstName} ${s.middleName}</td>
+        <td>${s.age}</td>
+        <td>${s.course}</td>
+        <td>${s.yearLevel}</td>
+        <td>
+          <button class="btn btn-sm btn-warning" onclick="editStudent(${index})">Edit</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteStudent(${index})">Delete</button>
+        </td>
+      `;
+      studentTable.appendChild(row);
+    });
+  }
+
+  function editStudent(index) {
+    const s = students[index];
+    lastNameEl.value = s.lastName;
+    firstNameEl.value = s.firstName;
+    middleNameEl.value = s.middleName;
+    birthdateEl.value = s.birthdate;
+    courseEl.value = s.course;
+    yearLevelEl.value = s.yearLevel;
+
+    editIndex = index;
+    submitBtn.textContent = "Update Student";
+  }
+
+  function deleteStudent(index) {
+    if (confirm("Are you sure you want to delete this student?")) {
+      students.splice(index, 1);
+      renderTable();
+    }
+  }
+
+  searchInput.addEventListener("keyup", renderTable);
+
+  const lastNameEl = document.getElementById("lastName");
+  const firstNameEl = document.getElementById("firstName");
+  const middleNameEl = document.getElementById("middleName");
+  const birthdateEl = document.getElementById("birthdate");
+  const courseEl = document.getElementById("course");
+  const yearLevelEl = document.getElementById("yearLevel");
+</script>
+
+</body>
+</html>
